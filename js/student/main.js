@@ -4,8 +4,6 @@ import { createSync } from '../lib/sync.js';
 import { h, mount, confirmDialog, toast } from '../lib/dom.js';
 import { STUDENT_VIEW, STUDENT_TEXT, TEXT } from '../lib/phases.js';
 import { createPersonal } from './personal.js';
-import { beginFullscreen, setRequired, fsSupported, fsReportState, onFsChange } from './fullscreen.js';
-import { createFsReporter } from './fs-report.js';
 import { parseSeat, seatText } from '../lib/seat.js';
 import { createGroup } from './group.js';
 
@@ -17,8 +15,7 @@ let sync = null;
 let lastKey = '';
 let personal = null;   // 03 個人分類工作區（保持同一個實體，避免同步時打斷操作）
 let group = null;      // 04 小組共作工作區（同上；換組或換場次時才重建）
-let explore = false;   // 學生已加入（探索模式：網站專注模式＋全螢幕）
-let fsReporter = null;  // 全螢幕狀態回報（教師端小組成員清單）
+let explore = false;   // 學生已加入（探索模式：網站專注模式；2026-12 起不再要求全螢幕）
 let joinForm = { seat: '', group: null };   // 選組畫面的輸入（加入失敗或格式錯誤時保留）
 
 // ---------- 匿名、可恢復的裝置識別 ----------
@@ -63,7 +60,6 @@ function askCode(errMsg) {
 // ---------- 選擇組別：輸入座號 → 選擇組別 → 加入 → 確認加入（同一次點擊請求全螢幕） ----------
 const seatKey = (c) => 'sf.seat.' + c;
 async function chooseGroup(note) {
-  setRequired(false);
   let info;
   try { info = await rpc(client, 'student_lookup', { p_code: code }); }
   catch (e) { return screenMsg('無法連線', errorText(e), h('button.s-big', { onclick: () => chooseGroup(note) }, '重試')); }
@@ -106,26 +102,19 @@ async function chooseGroup(note) {
 }
 
 async function joinGroup(g, seatNo) {
-  let fs = null;
-  // 「確認加入」的點擊事件中同步請求全螢幕（不等網路回應，避免失去瀏覽器要求的使用者操作授權）
   const ok = await confirmDialog({ title: `確認加入${g.name}？`, body: `座號 ${seatNo} 號。加入後如需換組，請告訴老師。`,
-    buttons: [{ label: '重新選擇', value: false },
-              { label: '確認加入', value: true, primary: true, onSelect: () => { fs = beginFullscreen(); } }] });
+    buttons: [{ label: '重新選擇', value: false }, { label: '確認加入', value: true, primary: true }] });
   if (!ok) return;
   storeSet(seatKey(code), String(seatNo));
   let r;
   try {
     r = await rpc(client, 'student_join', { p_code: code, p_token: tokenFor(code), p_group_number: g.number, p_seat_no: seatNo });
   } catch (e) {
-    await fs;
     return chooseGroup(errorText(e));   // 座號與已選組別保留在 joinForm
   }
-  const fsr = await fs;
   storeSet(sessionKey(code), { session_id: r.session_id });
   if (r.resumed && r.seat_no != null && Number(r.seat_no) !== seatNo) toast(`這台裝置已用 ${r.seat_no} 號加入，沿用原本的座號與組別。`, 'info', 5000);
   joinForm = { seat: '', group: null };
-  // 加入成功：之後只要不在全螢幕就顯示黑色遮罩；全螢幕請求被拒絕時，遮罩直接顯示原因並可重試
-  setRequired(true, { failedRequest: Boolean(fsr && !fsr.ok && !fsr.unsupported) });
   runSession(r.session_id);
   sync.ping('roster');   // 通知教師端與投影端更新人數
 }
@@ -153,46 +142,25 @@ async function start() {
 // ---------- 上課中：依教師控制的環節顯示畫面 ----------
 function runSession(sessionId) {
   sync?.stop();
-  fsReporter?.stop();
   explore = true;
-  setRequired(true);   // 已加入（含重新整理、斷線重連後恢復）：退出全螢幕時顯示黑色遮罩
   const token = tokenFor(code);
-  const seqKey = 'sf.fsseq.' + code;
-  fsReporter = createFsReporter({
-    getState: fsReportState,
-    send: (state, seq) => rpc(client, 'student_report_fullscreen', { p_session: sessionId, p_token: token, p_state: state, p_seq: seq }),
-    loadSeq: () => storeGet(seqKey), saveSeq: (v) => storeSet(seqKey, v),
-    onAccepted: () => sync?.ping('fullscreen'),   // 通知教師端立即重新讀取
-  });
-  let wasOnline = true;
   sync = createSync({
     client,
     topic: 'lesson:' + sessionId,
     load: () => rpc(client, 'student_state', { p_session: sessionId, p_token: token }),
-    onStatus: ({ online }) => {
-      netBar.hidden = online;
-      if (online && !wasOnline) fsReporter?.resync();   // 重新連線：先回報當下的全螢幕狀態
-      wasOnline = online;
-    },
+    onStatus: ({ online }) => { netBar.hidden = online; },
     onData: (st, err) => {
       if (err) {
-        if (err.code === 'NOT_JOINED') { try { localStorage.removeItem(sessionKey(code)); } catch { /* 隱私模式 */ } sync.stop(); fsReporter?.stop(); explore = false; return chooseGroup(); }
+        if (err.code === 'NOT_JOINED') { try { localStorage.removeItem(sessionKey(code)); } catch { /* 隱私模式 */ } sync.stop(); explore = false; return chooseGroup(); }
         return;
       }
       renderState(sessionId, token, st);
     },
   });
-  fsReporter.report();   // 加入、重新整理後：回報當下狀態
 }
-// 全螢幕狀態改變（進入、退出、請求未被允許）：回報
-onFsChange((state) => fsReporter?.report(state));
-addEventListener('online', () => fsReporter?.resync());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fsReporter?.resync(); });   // 回到前景：背景期間的回報可能遺失
 
 function renderState(sessionId, token, st) {
   if (st.removed) {
-    setRequired(false);   // 已被移出：不再要求全螢幕
-    fsReporter?.stop(); fsReporter = null;
     if (personal) { personal.destroy(); personal = null; }
     if (group) { group.destroy(); group = null; }
     const k = 'removed';
@@ -251,7 +219,7 @@ function renderState(sessionId, token, st) {
     return shell(header, h('div.s-center',
       h('h1', TEXT.activity),
       h('p.s-lead', `你在${st.me.group_name}，已完成加入。`),
-      h('p.s-lead.muted', fsSupported() ? '已進入探索模式（全螢幕），請等待老師開始。' : '這台裝置不支援全螢幕，已以一般畫面進入探索模式，請等待老師開始。'),
+      h('p.s-lead.muted', '已進入探索模式，請等待老師開始。'),
       h('p.s-note', '平板建議橫向使用')));
   }
 }
