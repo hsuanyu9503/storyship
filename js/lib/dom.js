@@ -50,7 +50,7 @@ export function toast(msg, kind = 'info', ms = 3000) {
 }
 
 // 簡單確認對話框（Promise<boolean | string>）
-//   buttons[].onSelect：在按鈕的點擊事件中「同步」執行（例如請求全螢幕：瀏覽器只在使用者操作當下允許）
+//   buttons[].onSelect：在按鈕的點擊事件中「同步」執行（需要使用者操作當下才能做的事）
 export function confirmDialog({ title, body, buttons = [{ label: '取消', value: false }, { label: '確定', value: true, primary: true }] }) {
   return new Promise((resolve) => {
     const dlg = h('dialog.dialog',

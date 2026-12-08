@@ -1,5 +1,5 @@
 // 三端端對端測試：教師主控、投影、兩台學生平板（不同瀏覽器 context＝不同裝置）
-const { assumeFullscreen, joinGroup } = require('./student_join');
+const { joinGroup } = require('./student_join');
 const { chromium } = require('playwright');
 const { Pool } = require('pg');
 // 直接讀資料庫，只用來檢查（不寫入）
@@ -161,7 +161,6 @@ async function inViewport(page, sel) {
     const students = [];
     for (const [i, grp] of [[1, 1], [2, 1], [3, 2]]) {
       const sc = await ctx(browser, { viewport: { width: 1180, height: 820 }, hasTouch: true });
-      await sc.addInitScript(assumeFullscreen);
       await sc.addInitScript(() => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'click'])
         document.addEventListener(t, (e) => window.__ev.push(t + ':' + (e.target.className || e.target.tagName)), true); });
       const s = await sc.newPage();
@@ -538,7 +537,6 @@ async function inViewport(page, sel) {
 
     // 補加入的第四位組員（第 1 組、04 才加入）：沒有個人快照，仍可共作
     const s3c = await ctx(browser, { viewport: { width: 1180, height: 820 }, hasTouch: true });
-    await s3c.addInitScript(assumeFullscreen);
     const s3 = await s3c.newPage();
     s3.on('pageerror', (e) => errors.push('student4: ' + e.message));
     await s3.goto(join);

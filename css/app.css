@@ -301,25 +301,6 @@ img.media { object-fit: cover; border-radius: 10px; display: block; }
 .s-card-img { height: 110px; width: 100%; }
 .s-card-title { font-weight: 700; font-size: 1.15rem; } .s-card-sum { color: var(--muted); font-size: .95rem; }
 body.focus-mode { overscroll-behavior: none; }
-/* 學生退出全螢幕時的全黑遮罩（js/student/fullscreen.js）：showModal 的對話框，蓋住整個可視區域，背景不能操作 */
-dialog.fsx { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0;
-  padding: 24px; border: 0; border-radius: 0; background: #000; color: #fff; box-shadow: none; overflow: auto; }
-dialog.fsx[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; }
-dialog.fsx::backdrop { background: #000; }
-.fsx-msg { margin: 0; font-size: clamp(1.5rem, 4.2vw, 2.6rem); font-weight: 800; line-height: 1.4; color: #fff; text-wrap: balance; }
-dialog.fsx button.fsx-btn { font: inherit; font-size: clamp(1.35rem, 3.2vw, 1.9rem); font-weight: 800; min-height: 76px; min-width: min(300px, 80vw);
-  padding: .55em 1.6em; border-radius: 18px; background: #fff; color: #000; border: 3px solid #fff; cursor: pointer; touch-action: manipulation; }
-dialog.fsx button.fsx-btn:disabled { opacity: .6; }
-dialog.fsx button:focus-visible { outline: 4px solid #ffd54a; outline-offset: 4px; }
-.fsx-err { margin: 0; max-width: 32em; font-size: 1.15rem; line-height: 1.6; color: #ffdcae; }
-dialog.fsx button.fsx-alt { font: inherit; font-size: 1.05rem; min-height: 52px; padding: .4em 1.2em; border-radius: 12px; background: transparent; color: #fff; border: 1px solid #9a9a9a; }
-/* 打字中退出全螢幕：不擋操作的小提示（離開文字欄位後才出現黑色遮罩） */
-.fsx-note, .fsx-info { position: fixed; z-index: 1000; top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px);
-  display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #111; color: #fff; font-size: 1rem;
-  box-shadow: 0 4px 14px rgba(0,0,0,.3); }
-.fsx-note[hidden], .fsx-info[hidden] { display: none; }
-.fsx-note button, .fsx-info button { font: inherit; font-size: .95rem; min-height: 40px; padding: .2em .9em; border-radius: 999px; background: #fff; color: #000; border: 0; font-weight: 700; }
-.fsx-info { border-radius: 14px; }
 body.focus-mode .s-header { padding: .5rem 1rem; font-size: 1rem; }
 
 /* ---------- Phase 2：分類工作區（個人分類；Phase 3 小組共作共用） ---------- */
@@ -554,22 +535,6 @@ img.st-match-img { object-fit: contain; background: #e9e5d8; }
 .gp-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
 .gp-members { font-size: .85em; color: var(--muted); }
 .seats { display: block; font-size: .9em; color: var(--ink); line-height: 1.5; }
-/* 學生全螢幕狀態（裝置回報）：顏色＋文字 */
-.fs-tag { display: inline-block; font-size: .78rem; line-height: 1.35; padding: .05em .5em; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; vertical-align: middle; }
-.fs-tag.fs-on { color: #17603a; background: #e1f3e8; border-color: #8fcaa6; }
-.fs-tag.fs-off { color: #a32020; background: #fde8e8; border-color: #e7a3a3; font-weight: 700; }
-.fs-tag.fs-wait, .fs-tag.fs-stale { color: #555d63; background: #eef0f1; border-color: #cfd4d8; }
-.fs-tag.fs-stale { border-style: dashed; }
-.fs-tag.fs-na { color: #4b5560; background: #f3f1ea; border-color: #d6d0bd; }
-.fs-time { font-size: .74rem; color: var(--muted); white-space: nowrap; margin-left: .3em; }
-.fs-cell { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .15em; }
-.seat-fs { white-space: nowrap; display: inline-flex; align-items: center; gap: .2em; }
-.seats .seat-fs .fs-tag { font-size: .72rem; }
-/* 退出提醒：不擋操作（不接收點擊）、自動消失 */
-.fs-alert { position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: min(420px, calc(100vw - 32px)); padding: .6rem .9rem;
-  background: #fff; color: #7a1717; border: 1px solid #e7a3a3; border-left: 5px solid #c23b3b; border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(0,0,0,.16); font-weight: 700; line-height: 1.5; pointer-events: none; }
-.fs-alert[hidden] { display: none; }
 .ready-cell .seats { color: var(--muted); }
 .bd-panel .bd-col-head { display: none; }
 
@@ -661,12 +626,12 @@ html.font-old .reader.sr, html.font-old textarea { font-family: "Microsoft Jheng
    段落：text-wrap: pretty（避免末行只剩一個字）；短標題、按鈕、提示句：balance（兩行時平均分配，不留一個字在下一行）。
    瀏覽器不支援時照原本方式換行，不影響內容。 */
 p, li, .st-clue2-body, .st-clue-recap span, .st-reveal2-desc, .st-ic-prompt, .st-intro-opening, .st-lead, .s-lead, .sr-reading p, .intro-now { text-wrap: pretty; }
-h1, h2, h3, button, .btn, .st-title, .st-sub, .st-prompt, .sr-title, .sc-title, .st-clue2-label, .st-ic-title, .st-reveal2-title, .st-chip, .fsx-msg, .sr-foot > span, .bd-hint { text-wrap: balance; }
+h1, h2, h3, button, .btn, .st-title, .st-sub, .st-prompt, .sr-title, .sc-title, .st-clue2-label, .st-ic-title, .st-reveal2-title, .st-chip, .sr-foot > span, .bd-hint { text-wrap: balance; }
 /* 名字變化：姓名不拆開；箭頭跟著新名字（「舊名」／「→ 新名」），不單獨一行 */
 .st-names .st-nm { white-space: nowrap; }
 /* 短的介面文字（按鈕、標題、狀態列、提示）：只在標點與空白處換行（例如「略過，／直接進入下一環節：／分類任務啟動 →」），
    不在詞中間斷開；真的放不下時才任意斷行（overflow-wrap: anywhere），不會溢出。段落仍逐字換行。 */
-button, .btn, h1, h2, h3, .st-title, .st-chip, .st-clue2-label, .st-reveal2-title, .st-ic-title, .sr-title, .sc-title, .intro-now, .fsx-msg, .bd-hint { word-break: keep-all; overflow-wrap: anywhere; }
+button, .btn, h1, h2, h3, .st-title, .st-chip, .st-clue2-label, .st-reveal2-title, .st-ic-title, .sr-title, .sc-title, .intro-now, .bd-hint { word-break: keep-all; overflow-wrap: anywhere; }
 /* 環節名稱（沒有標點）維持逐字換行＋balance，避免在最後留下單獨一個字 */
 /* 窄的環節列表（1180px 以下）：不顯示建議分鐘數，讓環節名稱有足夠寬度 */
 @media (min-width: 761px) and (max-width: 1180px) { .console-grid { grid-template-columns: 200px minmax(0, 1fr); } }
